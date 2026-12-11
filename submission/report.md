@@ -43,7 +43,7 @@ Ví dụ raw: probe_damage raw `[606, 648, 806, 915]` vs gold `[602, 646, 807, 9
 | 401408 | 374 | 22970.52 | 3078.0 | [637, 694, 797, 914] | 0.9227 | True | 2775561f29194fbb |
 | 802816 | 768 | 22732.89 | 3078.0 | [637, 696, 797, 913] | 0.9103 | True | 5602117c692540d4 |
 
-**Sweet spot = 100352** (max_pixels thấp nhất còn giữ box sống, IoU 0.9305): chỉ 88 visual tokens (~11% mức 802816) nhưng IoU còn nhỉnh hơn. Trên endpoint nhóm, visual_tokens ∝ max_pixels/1707 như lý thuyết, còn latency (~22 s) và peak memory (~3078 MB) phẳng ở mọi mức: với ảnh 2400×1800 thì toàn bộ 4 mức đều nằm dưới vùng bão hoà của server, nên cắt token gần như "miễn phí". Nếu cần chốt budget cho ảnh lớn hơn, nhóm khuyến nghị 200704 như mức an toàn (IoU 0.9193, 192 tokens).
+**Sweet spot = 100352** (max_pixels thấp nhất còn giữ box sống, IoU 0.9305): chỉ 88 visual tokens (~11% mức 802816) nhưng IoU còn nhỉnh hơn. Trên endpoint nhóm, visual_tokens ∝ max_pixels/1024 (patch 16 × merge 2 = 32 px/cạnh ⇒ 32×32 = 1024 px/token) như lý thuyết, còn latency (~22 s) và peak memory (~3078 MB) phẳng ở mọi mức: với ảnh 2400×1800 thì toàn bộ 4 mức đều nằm dưới vùng bão hoà của server, nên cắt token gần như "miễn phí". Nếu cần chốt budget cho ảnh lớn hơn, nhóm khuyến nghị 200704 như mức an toàn (IoU 0.9193, 192 tokens).
 
 Main và stress không gửi max_pixels nên chạy ở mặc định của server (401408).
 
@@ -96,9 +96,9 @@ Ca chọn: **`inv_01`** (invoice, has_handwriting=true, trace_id **4e70234d945a4
 
 ![](overlays/inv_01.png)
 
-- **Gold box**: [438, 415, 867, 523] — ô TOTAL in khung viền đậm ở nửa dưới hoá đơn, chứa "250,000 VND" in máy kèm ghi chú viết tay "paid 11/06 - Khai" (mực xanh, góc phải dưới) và thông tin bank transfer đã che một phần.
+- **Gold box**: [438, 415, 867, 523] — ô giá trị TOTAL in khung viền đậm ở giữa hoá đơn, chứa "250,000 VND" in máy; phía dưới góc phải hoá đơn (ngoài khung TOTAL) có ghi chú viết tay "paid 11/06 - Khai" (mực xanh) và thông tin bank transfer đã che một phần.
 - **Pred box**: [433, 420, 867, 518] — IoU 0.898 (≥ 0.5). Model trả: `"rationale": "The invoice clearly displays the total amount as 250,000 VND in a boxed field."`, decision APPROVE đúng gold.
-- **Nguyên nhân gốc sai lệch nhỏ (~5 px mỗi cạnh)**: lỗi **grounding biên**, không phải lỗi đọc (model đọc đúng cả số in lẫn dòng chữ viết tay trong raw_response ở trace) và không phải lỗi ngôn ngữ. Chữ viết tay "paid 11/06 - Khai" nằm ngoài khung viền TOTAL khiến model khoanh sát khung in (nguồn tín hiệu mạnh nhất) và bỏ phần ghi chú tay nhô ra ngoài; sweep với max_pixels 802816 cũng chỉ nhích IoU 0.91 nên không phải do độ phân giải.
+- **Nguyên nhân gốc sai lệch nhỏ (~5 px mỗi cạnh)**: lỗi **grounding biên** quanh đường viền ô TOTAL, không phải lỗi đọc (trong `raw_response` của trace, model đọc đúng `250,000 VND` và quyết định APPROVE; phần ghi chú viết tay `"paid 11/06 - Khai"` nằm ngoài khung TOTAL nên không làm nhiễu vùng bằng chứng). Trên ảnh `sweep_damage`, tăng `max_pixels` lên 802816 cũng chỉ giữ IoU quanh 0.91 nên sai lệch vài pixel này là giới hạn grounding biên chứ không phải thiếu độ phân giải.
 - **Kết luận trung thực**: trên các ca chữ viết tay nhóm đã kiểm tra (inv_01, pod_01 — ký tên "M. Khai" IoU 0.881), model đọc đúng và khoanh đủ tốt; không có ca viết tay thất bại trong tập giới hạn 3 ảnh main/6 ảnh stress. Giới hạn: mẫu thử nhỏ (không có ca chữ viết tay mờ/nghiêng nặng), nên chưa kết luận được hành vi trên chữ tay chất lượng thấp.
 
 ## 8. Kết luận & hạn chế
