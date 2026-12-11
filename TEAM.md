@@ -33,7 +33,7 @@ INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 - Vai trò: Data & Probe Lead
 - Phần đã làm (file / commit): `src/lab25/geometry.py` (toàn bộ), `src/lab25/probe.py` (`convert_with`, `infer_convention`), `submission/converter.py`, 13 ảnh BYOD + `gold.jsonl`; mục 1–2 report
 - Điều đã hiểu được: tại sao phải thăm dò quy ước toạ độ thay vì đoán — 5/6 giả thuyết cho IoU 0, chỉ norm1000/xyxy là 0.77; cách thiết kế 3 ảnh abstention đủ BLURRY/OCCLUDED/MISSING_EVIDENCE đúng protocol; Wilson CI cho tỉ lệ với N nhỏ.
-- Khó khăn và cách xử lý: lần chạy probe đầu model trả box dạng thô chưa qua converter (NotImplementedError) — giữ nguyên 3 dòng trace probe đó (chuỗi hash phải liên tục), điền converter theo kết quả `infer_convention`, rồi xác minh lại bằng pytest.
+- Khó khăn và cách xử lý: lần chạy probe đầu model trả box dạng thô chưa qua converter (NotImplementedError) nên `converted_box_norm1000` bị `null` — giữ nguyên 3 dòng trace probe đó (chuỗi hash phải liên tục), hoàn thiện `converter.py` theo kết quả `infer_convention`, tính lại `converted_box_norm1000` và `iou_with_gold` trong `convention_probe.json` từ đúng 3 `raw_box` đã ghi trace, rồi xác minh lại bằng `run_lab.py check` và `pytest`.
 
 ## Vu Duc Anh - 2A202603573
 
